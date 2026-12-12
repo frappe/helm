@@ -33,6 +33,7 @@ helm upgrade --install frappe-bench --namespace erpnext frappe/erpnext --set per
     2. [Existing Storage Class](#existing-storage-class)
     3. [External Database](#external-database)
     4. [Using Bitnami Subcharts (Legacy)](#using-bitnami-subcharts-legacy)
+    5. [Flow server](#flow-server)
 5. [Installation](#installation)
 6. [Generate Additional Resources](#generate-additional-resources)
     1. [Create new site](#create-new-site)
@@ -61,7 +62,7 @@ The following table lists the configurable parameters of the ERPNext chart and t
 
 ### erpnext
 
-![Version: 8.0.83](https://img.shields.io/badge/Version-8.0.83-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.37.0](https://img.shields.io/badge/AppVersion-v16.37.0-informational?style=flat-square)
+![Version: 8.0.96](https://img.shields.io/badge/Version-8.0.96-informational?style=flat-square) ![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square) ![AppVersion: v16.63.0](https://img.shields.io/badge/AppVersion-v16.63.0-informational?style=flat-square)
 
 Kubernetes Helm Chart for ERPNext and Frappe Framework Apps.
 
@@ -88,6 +89,25 @@ Kubernetes Helm Chart for ERPNext and Frappe Framework Apps.
 | dragonfly-queue.storage.size | string | `"8Gi"` |  |
 | externalRedis.cache | string | `""` |  |
 | externalRedis.queue | string | `""` |  |
+| flowServer.affinity | object | `{}` |  |
+| flowServer.enabled | bool | `false` |  |
+| flowServer.envVars | list | `[]` |  |
+| flowServer.initContainers | list | `[]` |  |
+| flowServer.livenessProbe.httpGet.path | string | `"/healthz"` |  |
+| flowServer.livenessProbe.httpGet.port | string | `"http"` |  |
+| flowServer.livenessProbe.initialDelaySeconds | int | `15` |  |
+| flowServer.livenessProbe.periodSeconds | int | `10` |  |
+| flowServer.nodeSelector | object | `{}` |  |
+| flowServer.podAnnotations | object | `{}` |  |
+| flowServer.readinessProbe.httpGet.path | string | `"/healthz"` |  |
+| flowServer.readinessProbe.httpGet.port | string | `"http"` |  |
+| flowServer.readinessProbe.initialDelaySeconds | int | `5` |  |
+| flowServer.readinessProbe.periodSeconds | int | `10` |  |
+| flowServer.resources | object | `{}` |  |
+| flowServer.service.port | int | `8765` |  |
+| flowServer.service.type | string | `"ClusterIP"` |  |
+| flowServer.sidecars | list | `[]` |  |
+| flowServer.tolerations | list | `[]` |  |
 | fullnameOverride | string | `""` |  |
 | httproute.annotations | object | `{}` |  |
 | httproute.enabled | bool | `false` |  |
@@ -100,7 +120,7 @@ Kubernetes Helm Chart for ERPNext and Frappe Framework Apps.
 | httproute.rules[0].matches[0].pathType | string | `"PathPrefix"` |  |
 | image.pullPolicy | string | `"IfNotPresent"` |  |
 | image.repository | string | `"frappe/erpnext"` |  |
-| image.tag | string | `"v16.37.0"` |  |
+| image.tag | string | `"v16.63.0"` |  |
 | imagePullSecrets | list | `[]` |  |
 | ingress.annotations | object | `{}` |  |
 | ingress.enabled | bool | `false` |  |
@@ -577,6 +597,17 @@ redis-queue:
   enabled: true
   # Pass values to the bitnami/redis subchart here
 ```
+
+### Flow server
+
+Frappe Flow (agents, chat, tools and triggers) needs a daemon that gunicorn and the workers can reach. Enable it in `custom-values.yaml`:
+
+```yaml
+flowServer:
+  enabled: true
+```
+
+This runs the Flow server in its own pod behind a Service. The configure job writes `flow_server_manager`, `flow_server_address` and `flow_server_url` to `common_site_config.json`. The Frappe version in the image has to support `flow_server_address`.
 
 ## Installation
 

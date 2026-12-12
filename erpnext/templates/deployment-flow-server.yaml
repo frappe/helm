@@ -1,0 +1,142 @@
+{{- if .Values.flowServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "erpnext.fullname" . }}-flow-server
+  labels:
+    {{- include "erpnext.labels" . | nindent 4 }}
+spec:
+  # One daemon serves the whole bench and keeps its state on the sites volume, so the old
+  # pod has to be gone before the new one starts.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "erpnext.name" . }}-flow-server
+      app.kubernetes.io/instance: {{ .Release.Name }}-flow-server
+  template:
+    metadata:
+      {{- with .Values.flowServer.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        app.kubernetes.io/name: {{ include "erpnext.name" . }}-flow-server
+        app.kubernetes.io/instance: {{ .Release.Name }}-flow-server
+        app.kubernetes.io/app: frappe
+    spec:
+    {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+      serviceAccountName: {{ template "erpnext.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+    {{- $subPathInit := include "erpnext.subPathInitContainer" (dict "root" . "logs" true) }}
+      initContainers:
+        {{- if $subPathInit }}
+        {{- $subPathInit | trim | nindent 8 }}
+        {{- end }}
+        # The daemon reads these settings only when it starts, so wait until the configure job
+        # has written them. A changed value changes these args, which also rolls the pod.
+        - name: wait-for-config
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ['bash', '-c']
+          args:
+            - |
+              until grep -qF '"flow_server_address": "{{ include "erpnext.flowServerAddress" . }}"' sites/common_site_config.json \
+                && grep -qF '"flow_server_url": "{{ include "erpnext.flowServerCallbackUrl" . }}"' sites/common_site_config.json; do
+                echo "waiting for flow_server_address and flow_server_url in common_site_config.json";
+                sleep 2;
+              done
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+          - name: sites-dir
+            mountPath: /home/frappe/frappe-bench/sites
+            {{- if .Values.persistence.worker.subPath }}
+            subPath: {{ .Values.persistence.worker.subPath | quote }}
+            {{- end }}
+        {{- with .Values.flowServer.initContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: flow-server
+          args:
+            - bench
+            - flow-server
+            - serve
+          env:
+            - name: FLOW_SERVER_MANAGER
+              value: supervisor
+            {{- with .Values.flowServer.envVars }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          volumeMounts:
+          - name: sites-dir
+            mountPath: /home/frappe/frappe-bench/sites
+            {{- if .Values.persistence.worker.subPath }}
+            subPath: {{ .Values.persistence.worker.subPath | quote }}
+            {{- end }}
+          - name: logs
+            mountPath: /home/frappe/frappe-bench/logs
+            {{- if .Values.persistence.logs.subPath }}
+            subPath: {{ .Values.persistence.logs.subPath | quote }}
+            {{- end }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.flowServer.service.port }}
+              protocol: TCP
+          livenessProbe:
+            {{- toYaml .Values.flowServer.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.flowServer.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.flowServer.resources | nindent 12 }}
+      {{- if .Values.flowServer.sidecars }}
+        {{- toYaml .Values.flowServer.sidecars | nindent 8 }}
+      {{- end }}
+      volumes:
+        - name: sites-dir
+          {{- if .Values.persistence.worker.enabled }}
+          persistentVolumeClaim:
+            {{- if .Values.persistence.worker.existingClaim }}
+            claimName: {{ .Values.persistence.worker.existingClaim }}
+            {{- else }}
+            claimName: {{ template "erpnext.fullname" . }}
+            {{- end }}
+            readOnly: false
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: logs
+          {{- if .Values.persistence.logs.enabled }}
+          persistentVolumeClaim:
+            {{- if .Values.persistence.logs.existingClaim }}
+            claimName: {{ .Values.persistence.logs.existingClaim }}
+            {{- else }}
+            claimName: {{ template "erpnext.fullname" . }}-logs
+            {{- end }}
+            readOnly: false
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+      {{- with .Values.flowServer.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- with .Values.flowServer.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.flowServer.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+{{- end }}
