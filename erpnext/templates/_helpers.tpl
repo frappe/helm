@@ -98,6 +98,20 @@ Gets the redis cache host name
 {{- end -}}
 
 {{/*
+Where gunicorn, the workers and the jobs reach the Flow server.
+*/}}
+{{- define "erpnext.flowServerAddress" -}}
+{{- printf "http://%s-flow-server:%v" (include "erpnext.fullname" .) .Values.flowServer.service.port -}}
+{{- end -}}
+
+{{/*
+Where the Flow server reaches Frappe for its callbacks.
+*/}}
+{{- define "erpnext.flowServerCallbackUrl" -}}
+{{- printf "http://%s-gunicorn:%v" (include "erpnext.fullname" .) .Values.worker.gunicorn.service.port -}}
+{{- end -}}
+
+{{/*
 Init container that creates and chowns the persistence subPath directories, so
 a fresh subPath (otherwise created root-owned by the kubelet) is writable by
 the non-root frappe user before the main containers start. Renders nothing

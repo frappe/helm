@@ -72,6 +72,11 @@ spec:
             bench set-config -g redis_queue $REDIS_QUEUE;
             bench set-config -g redis_socketio $REDIS_QUEUE;
             bench set-config -gp socketio_port $SOCKETIO_PORT;
+            {{- if .Values.flowServer.enabled }}
+            bench set-config -g flow_server_manager supervisor;
+            bench set-config -g flow_server_url {{ include "erpnext.flowServerCallbackUrl" . }};
+            bench set-config -g flow_server_address {{ include "erpnext.flowServerAddress" . }};
+            {{- end }}
         {{- end }}
         env:
           - name: DB_HOST

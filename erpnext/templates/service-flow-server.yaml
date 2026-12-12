@@ -1,0 +1,18 @@
+{{- if .Values.flowServer.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "erpnext.fullname" . }}-flow-server
+  labels:
+    {{- include "erpnext.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.flowServer.service.type }}
+  ports:
+    - port: {{ .Values.flowServer.service.port }}
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: {{ include "erpnext.name" . }}-flow-server
+    app.kubernetes.io/instance: {{ .Release.Name }}-flow-server
+{{- end }}
