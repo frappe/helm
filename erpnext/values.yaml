@@ -39,6 +39,8 @@ nginx:
     frappeSiteNameHeader: "$host"
     proxyReadTimeout: "120"
     clientMaxBodySize: "50m"
+    # off = image default; on = a trusted proxy terminates TLS upstream
+    trustUpstreamForwardedProto: "off"
   livenessProbe:
     tcpSocket:
       port: 8080

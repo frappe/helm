@@ -248,6 +248,7 @@ Kubernetes Helm Chart for ERPNext and Frappe Framework Apps.
 | nginx.environment.clientMaxBodySize | string | `"50m"` |  |
 | nginx.environment.frappeSiteNameHeader | string | `"$host"` |  |
 | nginx.environment.proxyReadTimeout | string | `"120"` |  |
+| nginx.environment.trustUpstreamForwardedProto | string | `"off"` |  |
 | nginx.environment.upstreamRealIPAddress | string | `"127.0.0.1"` |  |
 | nginx.environment.upstreamRealIPHeader | string | `"X-Forwarded-For"` |  |
 | nginx.environment.upstreamRealIPRecursive | string | `"off"` |  |
