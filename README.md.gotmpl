@@ -33,6 +33,7 @@ helm upgrade --install frappe-bench --namespace erpnext frappe/erpnext --set per
     2. [Existing Storage Class](#existing-storage-class)
     3. [External Database](#external-database)
     4. [Using Bitnami Subcharts (Legacy)](#using-bitnami-subcharts-legacy)
+    5. [Flow server](#flow-server)
 5. [Installation](#installation)
 6. [Generate Additional Resources](#generate-additional-resources)
     1. [Create new site](#create-new-site)
@@ -233,6 +234,17 @@ redis-queue:
   enabled: true
   # Pass values to the bitnami/redis subchart here
 ```
+
+### Flow server
+
+Frappe Flow (agents, chat, tools and triggers) needs a daemon that gunicorn and the workers can reach. Enable it in `custom-values.yaml`:
+
+```yaml
+flowServer:
+  enabled: true
+```
+
+This runs the Flow server in its own pod behind a Service. The configure job writes `flow_server_manager`, `flow_server_address` and `flow_server_url` to `common_site_config.json`. The Frappe version in the image has to support `flow_server_address`.
 
 ## Installation
 

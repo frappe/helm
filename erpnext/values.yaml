@@ -283,6 +283,37 @@ socketio:
   initContainers: []
   sidecars: []
 
+# Runs the Flow server (agents, chat, tools, triggers) in its own pod, where gunicorn and
+# the workers reach it over TCP. Needs a Frappe version that supports `flow_server_address`.
+# The configure job writes flow_server_manager, flow_server_address and flow_server_url to
+# common_site_config.json, and the pod waits for them. Set them yourself if you disable the
+# job or override its args. Disabling flowServer later leaves them in place.
+flowServer:
+  enabled: false
+  podAnnotations: {}
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    initialDelaySeconds: 15
+    periodSeconds: 10
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: http
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  service:
+    type: ClusterIP
+    port: 8765
+  envVars: []
+  initContainers: []
+  sidecars: []
+
 persistence:
   # When a subPath is set below, run a root init container in each pod that
   # creates and chowns the subPath dir(s) so a fresh, kubelet-created
