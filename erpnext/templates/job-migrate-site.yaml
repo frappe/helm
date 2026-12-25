@@ -27,6 +27,7 @@ spec:
         command: ["bash", "-c"]
         args:
           - >
+            set -e;
             bench --site $(SITE_NAME) set-maintenance-mode on;
             bench --site $(SITE_NAME) migrate {{ if .Values.jobs.migrate.skipFailing }}--skip-failing{{ end }};
             bench --site $(SITE_NAME) set-maintenance-mode off;
