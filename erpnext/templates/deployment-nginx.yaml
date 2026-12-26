@@ -67,6 +67,8 @@ spec:
               value: {{ .Values.nginx.environment.proxyReadTimeout | quote }}
             - name: "CLIENT_MAX_BODY_SIZE"
               value: {{ .Values.nginx.environment.clientMaxBodySize }}
+            - name: "TRUST_UPSTREAM_FORWARDED_PROTO"
+              value: {{ .Values.nginx.environment.trustUpstreamForwardedProto | quote }}
           {{- if .Values.nginx.envVars }}
             {{- toYaml .Values.nginx.envVars | nindent 12 }}
           {{- end }}
