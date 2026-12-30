@@ -92,7 +92,7 @@ spec:
         command: ["bash", "-c"]
         args:
           - >
-            set -x;
+            set -o pipefail;
 
             {{- range $site := .Values.jobs.createMultipleSites.sites }}
 

@@ -27,11 +27,14 @@ spec:
         command: ["bash", "-c"]
         args:
           - >
+            failed="";
             {{- range $site := .Values.jobs.migrateMultipleSites.sites }}
-            bench --site {{ $site.name }} set-maintenance-mode on;
-            bench --site {{ $site.name }} migrate {{ if $.Values.jobs.migrateMultipleSites.skipFailing }}--skip-failing{{ end }};
-            bench --site {{ $site.name }} set-maintenance-mode off;
+            bench --site {{ $site.name }} set-maintenance-mode on &&
+            bench --site {{ $site.name }} migrate {{ if $.Values.jobs.migrateMultipleSites.skipFailing }}--skip-failing{{ end }} &&
+            bench --site {{ $site.name }} set-maintenance-mode off ||
+            failed="$failed {{ $site.name }}";
             {{- end }}
+            if [ -n "$failed" ]; then echo "Migration failed for:$failed"; exit 1; fi;
         resources:
           {{- toYaml .Values.jobs.migrateMultipleSites.resources | nindent 10 }}
         securityContext:
